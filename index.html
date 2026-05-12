@@ -1,0 +1,832 @@
+<!doctype html>
+<!-- Food Pack Material Calculator — single-file, offline, no dependencies -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Food Pack Material Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap">
+<style>
+  :root {
+    --bg: #f5f3ee;
+    --panel: #ffffff;
+    --ink: #1f2933;
+    --muted: #6b7480;
+    --accent: #b14a2c;
+    --accent-soft: #f3e3dc;
+    --line: #e3ddcf;
+    --shadow: 0 1px 3px rgba(20,20,20,.04), 0 8px 24px rgba(20,20,20,.05);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.45 "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    padding: 24px 28px 48px;
+  }
+  .wrap { width: 100%; max-width: 1440px; margin: 0 auto; display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; }
+  @media (max-width: 880px) { .wrap { grid-template-columns: 1fr; } }
+
+  header.title {
+    grid-column: 1 / -1;
+    display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 14px; margin-bottom: 4px;
+  }
+  header.title h1 { font-size: 22px; font-weight: 600; margin: 0; letter-spacing: -.01em; }
+  header.title .sub { color: var(--muted); font-size: 13px; }
+  header.title .spacer { flex: 1; }
+  header.title .export-btn {
+    font: inherit; font-weight: 600; cursor: pointer;
+    padding: 8px 16px; border-radius: 6px; border: 1px solid var(--accent);
+    background: var(--accent); color: #fff;
+  }
+  header.title .export-btn:hover { filter: brightness(.95); }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+  }
+
+  .people-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .people-row label { font-weight: 600; }
+  .people-row input[type=number] {
+    width: 110px; font: inherit; font-size: 16px; font-weight: 600;
+    padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+    background: #fafaf6; color: var(--ink);
+  }
+  .people-row input[type=number]:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  .people-row input[type=text] {
+    flex: 1; min-width: 200px; font: inherit; font-size: 14px;
+    padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+    background: #fafaf6; color: var(--ink);
+  }
+  .people-row input[type=text]:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+
+  h2.section-title { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 14px; font-weight: 700; }
+
+  .group { margin-bottom: 16px; }
+  .group:last-child { margin-bottom: 0; }
+  .group-name {
+    font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--accent);
+    font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 8px;
+  }
+  .group-name::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .dishes {
+    position: relative;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px 24px;
+  }
+  .dishes::before {
+    content: ""; position: absolute;
+    top: 2px; bottom: 2px; left: 50%;
+    width: 1px; background: var(--line); opacity: .7;
+    pointer-events: none;
+  }
+  @media (max-width: 520px) {
+    .dishes { grid-template-columns: 1fr; }
+    .dishes::before { display: none; }
+  }
+  .dishes label {
+    display: flex; align-items: center; gap: 8px;
+    padding: 4px 6px; border-radius: 6px; cursor: pointer;
+    user-select: none;
+  }
+  .dishes label:hover { background: #faf6ee; }
+  .dishes input[type=checkbox] { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
+  .dishes .dish-name { flex: 1; }
+  .dishes .pp {
+    color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums;
+    white-space: nowrap; padding-left: 8px;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .dishes .pp input {
+    width: 48px; font: inherit; font-size: 12px; font-weight: 600;
+    color: var(--ink); text-align: right;
+    padding: 2px 4px; border: 1px solid var(--line); border-radius: 4px;
+    background: #fff;
+  }
+  .dishes .pp input:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
+  /* hide native number spinners (Chrome/Safari/Edge) */
+  .dishes .pp input::-webkit-outer-spin-button,
+  .dishes .pp input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .dishes .pp input { -moz-appearance: textfield; }
+
+  details.custom { margin-top: 18px; border-top: 1px dashed var(--line); padding-top: 14px; }
+  details.custom summary {
+    cursor: pointer; font-weight: 600; color: var(--accent); list-style: none;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  details.custom summary::-webkit-details-marker { display: none; }
+  details.custom summary::before { content: "+"; font-size: 16px; line-height: 1; transform: translateY(-1px); }
+  details.custom[open] summary::before { content: "−"; }
+  .custom-form { margin-top: 12px; display: grid; gap: 10px; }
+  .custom-form .row { display: grid; gap: 8px; grid-template-columns: 2fr 110px; }
+  .custom-form input, .custom-form select {
+    font: inherit; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px;
+    background: #fafaf6; color: var(--ink);
+  }
+  .ing-rows { display: grid; gap: 6px; }
+  .ing-row { display: grid; grid-template-columns: 2fr 90px 80px 28px; gap: 6px; }
+  .ing-row button {
+    background: transparent; border: none; color: var(--muted); cursor: pointer; font-size: 16px;
+  }
+  .ing-row button:hover { color: var(--accent); }
+  .custom-actions { display: flex; gap: 8px; }
+  .btn {
+    font: inherit; font-weight: 600; cursor: pointer;
+    padding: 7px 14px; border-radius: 6px; border: 1px solid var(--line);
+    background: #fafaf6; color: var(--ink);
+  }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn.primary:hover { filter: brightness(.95); }
+  .btn:hover { background: #f1eee5; }
+
+  .saved-customs { margin-top: 10px; display: grid; gap: 4px; }
+  .saved-customs .dish-row {
+    display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 6px;
+  }
+  .saved-customs .dish-row:hover { background: #faf6ee; }
+  .saved-customs button.remove { background: transparent; border: none; color: var(--muted); cursor: pointer; }
+  .saved-customs button.remove:hover { color: var(--accent); }
+
+  .totals .totals-header {
+    display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line);
+  }
+  .totals h2 { font-size: 16px; font-weight: 700; margin: 0; letter-spacing: -.005em; }
+  .totals .for { color: var(--muted); font-size: 13px; }
+  .totals .for strong { color: var(--ink); }
+
+  .ing-group { margin-bottom: 14px; }
+  .ing-group:last-child { margin-bottom: 0; }
+  .ing-group h3 {
+    font-size: 11px; text-transform: uppercase; letter-spacing: .1em;
+    color: var(--accent); margin: 0 0 6px; font-weight: 700;
+  }
+  .ing-list { list-style: none; margin: 0; padding: 0; }
+  .ing-list li {
+    display: flex; align-items: baseline; gap: 4px;
+    padding: 3px 0;
+  }
+  .ing-list .name { flex: 0 0 auto; }
+  .ing-list .dots { flex: 1; border-bottom: 1px dotted var(--line); transform: translateY(-3px); margin: 0 6px; }
+  .ing-list .qty { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .empty {
+    color: var(--muted); font-style: italic; padding: 24px 4px; text-align: center;
+  }
+
+  #print-view { display: none; }
+
+  @media print {
+    @page {
+      size: A4;
+      margin: 14mm 14mm 18mm;
+      @top-left { content: ""; }
+      @top-center { content: ""; }
+      @top-right { content: ""; }
+      @bottom-left { content: ""; }
+      @bottom-center { content: ""; }
+      @bottom-right {
+        content: counter(page) " / " counter(pages);
+        font: 9pt "Public Sans", Arial, sans-serif;
+        color: #555;
+      }
+    }
+    html, body {
+      background: #fff !important; color: #000 !important;
+      margin: 0 !important; padding: 0 !important;
+    }
+    body > *:not(#print-view) { display: none !important; }
+    #print-view {
+      display: block; position: static;
+      margin: 0; padding: 0;
+      background: #fff; color: #000;
+      font: 11pt/1.4 "Public Sans", Arial, sans-serif;
+    }
+    #print-view h1 {
+      font-size: 20pt; font-weight: 700; margin: 0 0 6px;
+      letter-spacing: -.01em;
+    }
+    #print-view .pv-event {
+      font-size: 13pt; font-weight: 600; color: #1a1a1a; margin: 0 0 4px;
+    }
+    #print-view .pv-meta {
+      display: flex; justify-content: space-between; gap: 16px;
+      color: #444; font-size: 10pt; padding: 6px 0;
+      border-bottom: 1px solid #aaa; margin-bottom: 14px;
+    }
+    #print-view h2 {
+      font-size: 13pt; font-weight: 700; margin: 14px 0 8px;
+      border-bottom: 1px solid #ccc; padding-bottom: 3px;
+    }
+    #print-view .pv-group {
+      margin-bottom: 8px;
+    }
+    #print-view .pv-group h3 {
+      font-size: 11pt; font-weight: 700; margin: 6px 0 3px; color: #333;
+      page-break-after: avoid; break-after: avoid;
+    }
+    #print-view ul {
+      list-style: none; margin: 0; padding-left: 8px;
+    }
+    #print-view ul li {
+      padding: 2px 0; display: flex; align-items: baseline; gap: 4px;
+      page-break-inside: avoid; break-inside: avoid;
+    }
+    #print-view ul li .pv-name { flex: 0 0 auto; }
+    #print-view ul li .pv-dots { flex: 1; border-bottom: 1px dotted #999; transform: translateY(-3px); margin: 0 6px; }
+    #print-view ul li .pv-qty { font-weight: 700; font-variant-numeric: tabular-nums; }
+    #print-view .pv-empty { color: #777; font-style: italic; padding: 6px 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="title">
+    <h1>Food Pack Material Calculator</h1>
+    <span class="sub">Pick the dishes, set the headcount — get the shopping list.</span>
+    <span class="spacer"></span>
+    <button class="export-btn" id="export-btn" type="button">Export as PDF</button>
+  </header>
+
+  <section class="panel left-panel">
+    <div class="people-row">
+      <label for="people">Number of people:</label>
+      <input id="people" type="number" min="1" value="50">
+      <label for="event-name" style="margin-left:8px">Event / Person:</label>
+      <input id="event-name" type="text" placeholder="e.g. Wedding lunch — Mr. Patel">
+    </div>
+
+    <div style="height:18px"></div>
+    <h2 class="section-title">Pick dishes</h2>
+    <div id="dish-groups"></div>
+
+    <details class="custom">
+      <summary>Add custom dish</summary>
+      <div class="custom-form">
+        <div class="row">
+          <input id="cd-name" type="text" placeholder="Dish name (e.g. Pav Bhaji)">
+          <input id="cd-pp" type="number" min="0" step="0.5" placeholder="Per person" value="1">
+        </div>
+        <div id="cd-ings" class="ing-rows"></div>
+        <div class="custom-actions">
+          <button class="btn" id="cd-add-ing" type="button">+ ingredient</button>
+          <button class="btn primary" id="cd-save" type="button">Save dish</button>
+        </div>
+      </div>
+      <div id="cd-saved" class="saved-customs"></div>
+    </details>
+  </section>
+
+  <section class="panel totals">
+    <div class="totals-header">
+      <h2>Total material required</h2>
+      <span class="for">for <strong id="people-echo">50</strong> people</span>
+    </div>
+    <div id="totals-body"></div>
+  </section>
+
+</div>
+
+<div id="print-view"></div>
+
+<script>
+const RECIPES = [
+  // ── Roti / Bread ──
+  { id: "chapati",     group: "Roti / Bread",          name: "Chapati / Roti",          perPerson: 2,  unit: "piece",   default: true,
+    ings: [ { n: "Wheat Flour (Atta)", q: 50, u: "g", c: "Flour & Grains" }, { n: "Oil", q: 2, u: "ml", c: "Oils & Fats" }, { n: "Salt", q: 1, u: "g", c: "Spices & Herbs" } ] },
+  { id: "bhakri",      group: "Roti / Bread",          name: "Bhakri (Guj)",            perPerson: 1,  unit: "piece",
+    ings: [ { n: "Wheat Flour (Atta)", q: 60, u: "g", c: "Flour & Grains" }, { n: "Oil", q: 5, u: "ml", c: "Oils & Fats" }, { n: "Salt", q: 1, u: "g", c: "Spices & Herbs" } ] },
+  { id: "thepla",      group: "Roti / Bread",          name: "Thepla (Guj)",            perPerson: 2,  unit: "piece",
+    ings: [ { n: "Wheat Flour (Atta)", q: 40, u: "g", c: "Flour & Grains" }, { n: "Besan", q: 10, u: "g", c: "Flour & Grains" }, { n: "Methi (Fenugreek)", q: 5, u: "g", c: "Vegetables" }, { n: "Yogurt", q: 5, u: "ml", c: "Dairy" }, { n: "Oil", q: 5, u: "ml", c: "Oils & Fats" }, { n: "Mixed Spices", q: 1, u: "g", c: "Spices & Herbs" } ] },
+  { id: "aloo-paratha",group: "Roti / Bread",          name: "Aloo Paratha (Pun)",      perPerson: 1,  unit: "piece",
+    ings: [ { n: "Wheat Flour (Atta)", q: 60, u: "g", c: "Flour & Grains" }, { n: "Potato", q: 50, u: "g", c: "Vegetables" }, { n: "Onion", q: 10, u: "g", c: "Vegetables" }, { n: "Ghee", q: 8, u: "ml", c: "Dairy" }, { n: "Mixed Spices", q: 2, u: "g", c: "Spices & Herbs" } ] },
+  { id: "makki-roti",  group: "Roti / Bread",          name: "Makki Di Roti (Pun)",     perPerson: 1,  unit: "piece",
+    ings: [ { n: "Maize Flour", q: 60, u: "g", c: "Flour & Grains" }, { n: "Ghee", q: 5, u: "ml", c: "Dairy" }, { n: "Salt", q: 1, u: "g", c: "Spices & Herbs" } ] },
+  { id: "tandoori",    group: "Roti / Bread",          name: "Tandoori Roti (Pun)",     perPerson: 2,  unit: "piece",
+    ings: [ { n: "Wheat Flour (Atta)", q: 50, u: "g", c: "Flour & Grains" }, { n: "Yogurt", q: 5, u: "ml", c: "Dairy" }, { n: "Salt", q: 1, u: "g", c: "Spices & Herbs" } ] },
+  { id: "naan",        group: "Roti / Bread",          name: "Naan / Kulcha (Pun)",     perPerson: 1,  unit: "piece",
+    ings: [ { n: "Maida", q: 60, u: "g", c: "Flour & Grains" }, { n: "Yogurt", q: 10, u: "ml", c: "Dairy" }, { n: "Ghee", q: 5, u: "ml", c: "Dairy" }, { n: "Salt", q: 1, u: "g", c: "Spices & Herbs" } ] },
+  { id: "puri",        group: "Roti / Bread",          name: "Puri",                    perPerson: 3,  unit: "piece",
+    ings: [ { n: "Wheat Flour (Atta)", q: 30, u: "g", c: "Flour & Grains" }, { n: "Oil (frying)", q: 8, u: "ml", c: "Oils & Fats" }, { n: "Salt", q: 0.5, u: "g", c: "Spices & Herbs" } ] },
+  { id: "rotla",       group: "Roti / Bread",          name: "Bajra Rotla (Guj)",       perPerson: 1,  unit: "piece",
+    ings: [ { n: "Bajra Flour", q: 60, u: "g", c: "Flour & Grains" }, { n: "Salt", q: 1, u: "g", c: "Spices & Herbs" } ] },
+  { id: "jowar-rotla", group: "Roti / Bread",          name: "Jowar Rotla (Guj)",       perPerson: 1,  unit: "piece",
+    ings: [ { n: "Jowar Flour", q: 60, u: "g", c: "Flour & Grains" }, { n: "Salt", q: 1, u: "g", c: "Spices & Herbs" } ] },
+  { id: "puran-poli",  group: "Roti / Bread",          name: "Puran Poli (Guj)",        perPerson: 1,  unit: "piece",
+    ings: [ { n: "Wheat Flour (Atta)", q: 40, u: "g", c: "Flour & Grains" }, { n: "Chana Dal", q: 25, u: "g", c: "Lentils & Pulses" }, { n: "Jaggery", q: 25, u: "g", c: "Sugar & Sweeteners" }, { n: "Ghee", q: 8, u: "ml", c: "Dairy" }, { n: "Cardamom", q: 0.2, u: "g", c: "Spices & Herbs" } ] },
+  { id: "lachha",      group: "Roti / Bread",          name: "Lachha Paratha (Pun)",    perPerson: 1,  unit: "piece",
+    ings: [ { n: "Wheat Flour (Atta)", q: 60, u: "g", c: "Flour & Grains" }, { n: "Ghee", q: 10, u: "ml", c: "Dairy" }, { n: "Salt", q: 1, u: "g", c: "Spices & Herbs" } ] },
+  { id: "pyaaz-kulcha",group: "Roti / Bread",          name: "Pyaaz Kulcha (Pun)",      perPerson: 1,  unit: "piece",
+    ings: [ { n: "Maida", q: 60, u: "g", c: "Flour & Grains" }, { n: "Onion", q: 15, u: "g", c: "Vegetables" }, { n: "Yogurt", q: 10, u: "ml", c: "Dairy" }, { n: "Ghee", q: 5, u: "ml", c: "Dairy" }, { n: "Mixed Spices", q: 1, u: "g", c: "Spices & Herbs" } ] },
+  { id: "bhature",     group: "Roti / Bread",          name: "Bhature (Pun)",           perPerson: 1,  unit: "piece",
+    ings: [ { n: "Maida", q: 60, u: "g", c: "Flour & Grains" }, { n: "Yogurt", q: 15, u: "ml", c: "Dairy" }, { n: "Oil (frying)", q: 10, u: "ml", c: "Oils & Fats" }, { n: "Salt", q: 1, u: "g", c: "Spices & Herbs" } ] },
+  { id: "missi-roti",  group: "Roti / Bread",          name: "Missi Roti (Pun)",        perPerson: 1,  unit: "piece",
+    ings: [ { n: "Wheat Flour (Atta)", q: 40, u: "g", c: "Flour & Grains" }, { n: "Besan", q: 20, u: "g", c: "Flour & Grains" }, { n: "Onion", q: 10, u: "g", c: "Vegetables" }, { n: "Ghee", q: 5, u: "ml", c: "Dairy" }, { n: "Mixed Spices", q: 1, u: "g", c: "Spices & Herbs" } ] },
+
+  // ── Sabji / Curry ──
+  { id: "mixed-sabji", group: "Sabji / Curry",         name: "Mixed Veg Sabji",         perPerson: 1,  unit: "serving", default: true,
+    ings: [ { n: "Mixed Vegetables", q: 100, u: "g", c: "Vegetables" }, { n: "Onion", q: 25, u: "g", c: "Vegetables" }, { n: "Tomato", q: 20, u: "g", c: "Vegetables" }, { n: "Oil", q: 8, u: "ml", c: "Oils & Fats" }, { n: "Ginger-Garlic Paste", q: 3, u: "g", c: "Spices & Herbs" }, { n: "Mixed Spices", q: 2, u: "g", c: "Spices & Herbs" } ] },
+  { id: "undhiyu",     group: "Sabji / Curry",         name: "Undhiyu (Guj)",           perPerson: 1,  unit: "serving",
+    ings: [ { n: "Surti Vegetable Mix", q: 130, u: "g", c: "Vegetables" }, { n: "Methi Muthia", q: 20, u: "g", c: "Other" }, { n: "Oil", q: 12, u: "ml", c: "Oils & Fats" }, { n: "Ginger-Garlic Paste", q: 4, u: "g", c: "Spices & Herbs" }, { n: "Mixed Spices", q: 3, u: "g", c: "Spices & Herbs" } ] },
+  { id: "sev-tameta",  group: "Sabji / Curry",         name: "Sev Tameta (Guj)",        perPerson: 1,  unit: "serving",
+    ings: [ { n: "Tomato", q: 90, u: "g", c: "Vegetables" }, { n: "Sev", q: 25, u: "g", c: "Other" }, { n: "Onion", q: 15, u: "g", c: "Vegetables" }, { n: "Oil", q: 8, u: "ml", c: "Oils & Fats" }, { n: "Mixed Spices", q: 2, u: "g", c: "Spices & Herbs" } ] },
+  { id: "bhindi",      group: "Sabji / Curry",         name: "Bhindi Sabji",            perPerson: 1,  unit: "serving",
+    ings: [ { n: "Bhindi (Okra)", q: 100, u: "g", c: "Vegetables" }, { n: "Onion", q: 15, u: "g", c: "Vegetables" }, { n: "Tomato", q: 10, u: "g", c: "Vegetables" }, { n: "Oil", q: 8, u: "ml", c: "Oils & Fats" }, { n: "Mixed Spices", q: 2, u: "g", c: "Spices & Herbs" } ] },
+  { id: "aloo-gobi",   group: "Sabji / Curry",         name: "Aloo Gobi",               perPerson: 1,  unit: "serving",
+    ings: [ { n: "Potato", q: 50, u: "g", c: "Vegetables" }, { n: "Cauliflower", q: 60, u: "g", c: "Vegetables" }, { n: "Onion", q: 15, u: "g", c: "Vegetables" }, { n: "Tomato", q: 10, u: "g", c: "Vegetables" }, { n: "Oil", q: 8, u: "ml", c: "Oils & Fats" }, { n: "Mixed Spices", q: 2, u: "g", c: "Spices & Herbs" } ] },
+  { id: "paneer-bm",   group: "Sabji / Curry",         name: "Paneer Butter Masala (Pun)", perPerson: 1, unit: "serving",
+    ings: [ { n: "Paneer", q: 60, u: "g", c: "Dairy" }, { n: "Tomato", q: 40, u: "g", c: "Vegetables" }, { n: "Onion", q: 20, u: "g", c: "Vegetables" }, { n: "Cream", q: 15, u: "ml", c: "Dairy" }, { n: "Butter", q: 8, u: "g", c: "Dairy" }, { n: "Mixed Spices", q: 2, u: "g", c: "Spices & Herbs" } ] },
+  { id: "shahi-paneer",group: "Sabji / Curry",         name: "Shahi Paneer (Pun)",      perPerson: 1,  unit: "serving",
+    ings: [ { n: "Paneer", q: 60, u: "g", c: "Dairy" }, { n: "Cashew", q: 10, u: "g", c: "Dry Fruits & Nuts" }, { n: "Cream", q: 15, u: "ml", c: "Dairy" }, { n: "Onion", q: 20, u: "g", c: "Vegetables" }, { n: "Ghee", q: 8, u: "ml", c: "Dairy" }, { n: "Mixed Spices", q: 2, u: "g", c: "Spices & Herbs" } ] },
+  { id: "sarson-saag", group: "Sabji / Curry",         name: "Sarson Da Saag (Pun)",    perPerson: 1,  unit: "serving",
+    ings: [ { n: "Mustard Greens", q: 100, u: "g", c: "Vegetables" }, { n: "Spinach", q: 30, u: "g", c: "Vegetables" }, { n: "Onion", q: 15, u: "g", c: "Vegetables" }, { n: "Ghee", q: 10, u: "ml", c: "Dairy" }, { n: "Ginger-Garlic Paste", q: 3, u: "g", c: "Spices & Herbs" } ] },
+  { id: "ringan-olo",  group: "Sabji / Curry",         name: "Ringan no Olo (Guj)",     perPerson: 1,  unit: "serving",
+    ings: [ { n: "Brinjal", q: 100, u: "g", c: "Vegetables" }, { n: "Onion", q: 15, u: "g", c: "Vegetables" }, { n: "Tomato", q: 10, u: "g", c: "Vegetables" }, { n: "Oil", q: 8, u: "ml", c: "Oils & Fats" }, { n: "Ginger-Garlic Paste", q: 2, u: "g", c: "Spices & Herbs" }, { n: "Mixed Spices", q: 2, u: "g", c: "Spices & Herbs" } ] },
+  { id: "bharela-ringan", group: "Sabji / Curry",      name: "Bharela Ringan (Guj)",    perPerson: 1,  unit: "serving",
+    ings: [ { n: "Brinjal", q: 100, u: "g", c: "Vegetables" }, { n: "Besan", q: 10, u: "g", c: "Flour & Grains" }, { n: "Onion", q: 15, u: "g", c: "Vegetables" }, { n: "Oil", q: 10, u: "ml", c: "Oils & Fats" }, { n: "Mixed Spices", q: 3, u: "g", c: "Spices & Herbs" } ] },
+  { id: "dudhi-kofta", group: "Sabji / Curry",         name: "Dudhi Kofta (Guj)",       perPerson: 1,  unit: "serving",
+    ings: [ { n: "Bottle Gourd (Dudhi)", q: 80, u: "g", c: "Vegetables" }, { n: "Besan", q: 15, u: "g", c: "Flour & Grains" }, { n: "Onion", q: 15, u: "g", c: "Vegetables" }, { n: "Tomato", q: 15, u: "g", c: "Vegetables" }, { n: "Oil", q: 10, u: "ml", c: "Oils & Fats" }, { n: "Mixed Spices", q: 2, u: "g", c: "Spices & Herbs" } ] },
+  { id: "bateta-shaak",group: "Sabji / Curry",         name: "Bateta nu Shaak (Guj)",   perPerson: 1,  unit: "serving",
+    ings: [ { n: "Potato", q: 100, u: "g", c: "Vegetables" }, { n: "Onion", q: 20, u: "g", c: "Vegetables" }, { n: "Tomato", q: 15, u: "g", c: "Vegetables" }, { n: "Oil", q: 8, u: "ml", c: "Oils & Fats" }, { n: "Mustard Seeds", q: 0.5, u: "g", c: "Spices & Herbs" }, { n: "Mixed Spices", q: 2, u: "g", c: "Spices & Herbs" } ] },
+  { id: "bhindi-masala", group: "Sabji / Curry",       name: "Bhindi Masala (Guj)",     perPerson: 1,  unit: "serving",
+    ings: [ { n: "Bhindi (Okra)", q: 100, u: "g", c: "Vegetables" }, { n: "Besan", q: 5, u: "g", c: "Flour & Grains" }, { n: "Onion", q: 15, u: "g", c: "Vegetables" }, { n: "Oil", q: 8, u: "ml", c: "Oils & Fats" }, { n: "Mixed Spices", q: 2, u: "g", c: "Spices & Herbs" } ] },
+  { id: "baingan",     group: "Sabji / Curry",         name: "Baingan Bharta (Pun)",    perPerson: 1,  unit: "serving",
+    ings: [ { n: "Brinjal", q: 120, u: "g", c: "Vegetables" }, { n: "Onion", q: 25, u: "g", c: "Vegetables" }, { n: "Tomato", q: 20, u: "g", c: "Vegetables" }, { n: "Oil", q: 8, u: "ml", c: "Oils & Fats" }, { n: "Ginger-Garlic Paste", q: 3, u: "g", c: "Spices & Herbs" }, { n: "Mixed Spices", q: 2, u: "g", c: "Spices & Herbs" } ] },
+  { id: "aloo-methi",  group: "Sabji / Curry",         name: "Aloo Methi (Pun)",        perPerson: 1,  unit: "serving",
+    ings: [ { n: "Potato", q: 80, u: "g", c: "Vegetables" }, { n: "Methi (Fenugreek)", q: 30, u: "g", c: "Vegetables" }, { n: "Onion", q: 15, u: "g", c: "Vegetables" }, { n: "Oil", q: 8, u: "ml", c: "Oils & Fats" }, { n: "Mixed Spices", q: 2, u: "g", c: "Spices & Herbs" } ] },
+  { id: "mutter-paneer", group: "Sabji / Curry",       name: "Mutter Paneer (Pun)",     perPerson: 1,  unit: "serving",
+    ings: [ { n: "Paneer", q: 40, u: "g", c: "Dairy" }, { n: "Green Peas", q: 30, u: "g", c: "Vegetables" }, { n: "Onion", q: 20, u: "g", c: "Vegetables" }, { n: "Tomato", q: 25, u: "g", c: "Vegetables" }, { n: "Cream", q: 8, u: "ml", c: "Dairy" }, { n: "Oil", q: 8, u: "ml", c: "Oils & Fats" }, { n: "Mixed Spices", q: 2, u: "g", c: "Spices & Herbs" } ] },
+  { id: "palak-paneer",group: "Sabji / Curry",         name: "Palak Paneer (Pun)",      perPerson: 1,  unit: "serving",
+    ings: [ { n: "Paneer", q: 50, u: "g", c: "Dairy" }, { n: "Spinach", q: 100, u: "g", c: "Vegetables" }, { n: "Onion", q: 15, u: "g", c: "Vegetables" }, { n: "Cream", q: 10, u: "ml", c: "Dairy" }, { n: "Ghee", q: 8, u: "ml", c: "Dairy" }, { n: "Mixed Spices", q: 2, u: "g", c: "Spices & Herbs" } ] },
+  { id: "kadhai-paneer", group: "Sabji / Curry",       name: "Kadhai Paneer (Pun)",     perPerson: 1,  unit: "serving",
+    ings: [ { n: "Paneer", q: 60, u: "g", c: "Dairy" }, { n: "Capsicum", q: 30, u: "g", c: "Vegetables" }, { n: "Tomato", q: 25, u: "g", c: "Vegetables" }, { n: "Onion", q: 15, u: "g", c: "Vegetables" }, { n: "Oil", q: 8, u: "ml", c: "Oils & Fats" }, { n: "Mixed Spices", q: 3, u: "g", c: "Spices & Herbs" } ] },
+  { id: "malai-kofta", group: "Sabji / Curry",         name: "Malai Kofta (Pun)",       perPerson: 1,  unit: "serving",
+    ings: [ { n: "Paneer", q: 30, u: "g", c: "Dairy" }, { n: "Potato", q: 30, u: "g", c: "Vegetables" }, { n: "Cashew", q: 10, u: "g", c: "Dry Fruits & Nuts" }, { n: "Cream", q: 15, u: "ml", c: "Dairy" }, { n: "Tomato", q: 30, u: "g", c: "Vegetables" }, { n: "Onion", q: 15, u: "g", c: "Vegetables" }, { n: "Ghee", q: 8, u: "ml", c: "Dairy" }, { n: "Mixed Spices", q: 2, u: "g", c: "Spices & Herbs" } ] },
+
+  // ── Dal / Kathol ──
+  { id: "dal-fry",     group: "Dal / Kathol",          name: "Dal Fry",                 perPerson: 1,  unit: "serving", default: true,
+    ings: [ { n: "Toor Dal", q: 25, u: "g", c: "Lentils & Pulses" }, { n: "Onion", q: 15, u: "g", c: "Vegetables" }, { n: "Tomato", q: 10, u: "g", c: "Vegetables" }, { n: "Ghee", q: 5, u: "ml", c: "Dairy" }, { n: "Ginger-Garlic Paste", q: 3, u: "g", c: "Spices & Herbs" }, { n: "Mixed Spices", q: 2, u: "g", c: "Spices & Herbs" } ] },
+  { id: "guj-dal",     group: "Dal / Kathol",          name: "Gujarati Dal (Guj)",      perPerson: 1,  unit: "serving",
+    ings: [ { n: "Toor Dal", q: 25, u: "g", c: "Lentils & Pulses" }, { n: "Jaggery", q: 5, u: "g", c: "Sugar & Sweeteners" }, { n: "Tomato", q: 10, u: "g", c: "Vegetables" }, { n: "Peanuts", q: 5, u: "g", c: "Dry Fruits & Nuts" }, { n: "Ghee", q: 5, u: "ml", c: "Dairy" }, { n: "Mixed Spices", q: 2, u: "g", c: "Spices & Herbs" } ] },
+  { id: "chole",       group: "Dal / Kathol",          name: "Chole (Pun)",             perPerson: 1,  unit: "serving",
+    ings: [ { n: "Chickpeas (Kabuli Chana)", q: 40, u: "g", c: "Lentils & Pulses" }, { n: "Onion", q: 25, u: "g", c: "Vegetables" }, { n: "Tomato", q: 25, u: "g", c: "Vegetables" }, { n: "Oil", q: 8, u: "ml", c: "Oils & Fats" }, { n: "Ginger-Garlic Paste", q: 4, u: "g", c: "Spices & Herbs" }, { n: "Mixed Spices", q: 3, u: "g", c: "Spices & Herbs" } ] },
+  { id: "rajma",       group: "Dal / Kathol",          name: "Rajma (Pun)",             perPerson: 1,  unit: "serving",
+    ings: [ { n: "Rajma (Kidney Beans)", q: 40, u: "g", c: "Lentils & Pulses" }, { n: "Onion", q: 25, u: "g", c: "Vegetables" }, { n: "Tomato", q: 25, u: "g", c: "Vegetables" }, { n: "Oil", q: 8, u: "ml", c: "Oils & Fats" }, { n: "Ginger-Garlic Paste", q: 4, u: "g", c: "Spices & Herbs" }, { n: "Mixed Spices", q: 3, u: "g", c: "Spices & Herbs" } ] },
+  { id: "dal-makhani", group: "Dal / Kathol",          name: "Dal Makhani (Pun)",       perPerson: 1,  unit: "serving",
+    ings: [ { n: "Whole Urad Dal", q: 25, u: "g", c: "Lentils & Pulses" }, { n: "Rajma (Kidney Beans)", q: 5, u: "g", c: "Lentils & Pulses" }, { n: "Tomato", q: 15, u: "g", c: "Vegetables" }, { n: "Cream", q: 10, u: "ml", c: "Dairy" }, { n: "Butter", q: 8, u: "g", c: "Dairy" }, { n: "Mixed Spices", q: 2, u: "g", c: "Spices & Herbs" } ] },
+  { id: "kadhi",       group: "Dal / Kathol",          name: "Kadhi",                   perPerson: 1,  unit: "serving",
+    ings: [ { n: "Yogurt", q: 50, u: "ml", c: "Dairy" }, { n: "Besan", q: 15, u: "g", c: "Flour & Grains" }, { n: "Oil", q: 5, u: "ml", c: "Oils & Fats" }, { n: "Ginger-Garlic Paste", q: 2, u: "g", c: "Spices & Herbs" }, { n: "Mixed Spices", q: 2, u: "g", c: "Spices & Herbs" } ] },
+  { id: "dal-dhokli",  group: "Dal / Kathol",          name: "Dal Dhokli (Guj)",        perPerson: 1,  unit: "serving",
+    ings: [ { n: "Toor Dal", q: 25, u: "g", c: "Lentils & Pulses" }, { n: "Wheat Flour (Atta)", q: 25, u: "g", c: "Flour & Grains" }, { n: "Besan", q: 5, u: "g", c: "Flour & Grains" }, { n: "Jaggery", q: 5, u: "g", c: "Sugar & Sweeteners" }, { n: "Oil", q: 5, u: "ml", c: "Oils & Fats" }, { n: "Mixed Spices", q: 2, u: "g", c: "Spices & Herbs" } ] },
+  { id: "moong-dal",   group: "Dal / Kathol",          name: "Moong Dal Tadka",         perPerson: 1,  unit: "serving",
+    ings: [ { n: "Moong Dal", q: 25, u: "g", c: "Lentils & Pulses" }, { n: "Onion", q: 10, u: "g", c: "Vegetables" }, { n: "Tomato", q: 10, u: "g", c: "Vegetables" }, { n: "Ghee", q: 5, u: "ml", c: "Dairy" }, { n: "Ginger-Garlic Paste", q: 2, u: "g", c: "Spices & Herbs" }, { n: "Mixed Spices", q: 2, u: "g", c: "Spices & Herbs" } ] },
+  { id: "pindi-chole", group: "Dal / Kathol",          name: "Pindi Chole (Pun)",       perPerson: 1,  unit: "serving",
+    ings: [ { n: "Chickpeas (Kabuli Chana)", q: 40, u: "g", c: "Lentils & Pulses" }, { n: "Onion", q: 25, u: "g", c: "Vegetables" }, { n: "Tomato", q: 15, u: "g", c: "Vegetables" }, { n: "Oil", q: 8, u: "ml", c: "Oils & Fats" }, { n: "Whole Spices", q: 3, u: "g", c: "Spices & Herbs" }, { n: "Tea Leaves", q: 1, u: "g", c: "Other" } ] },
+  { id: "lobia",       group: "Dal / Kathol",          name: "Lobia (Pun)",             perPerson: 1,  unit: "serving",
+    ings: [ { n: "Black Eyed Peas (Lobia)", q: 40, u: "g", c: "Lentils & Pulses" }, { n: "Onion", q: 25, u: "g", c: "Vegetables" }, { n: "Tomato", q: 25, u: "g", c: "Vegetables" }, { n: "Oil", q: 8, u: "ml", c: "Oils & Fats" }, { n: "Ginger-Garlic Paste", q: 4, u: "g", c: "Spices & Herbs" }, { n: "Mixed Spices", q: 3, u: "g", c: "Spices & Herbs" } ] },
+
+  // ── Rice / Khichdi ──
+  { id: "jeera-rice",  group: "Rice / Khichdi",        name: "Jeera Rice",              perPerson: 1,  unit: "serving", default: true,
+    ings: [ { n: "Basmati Rice", q: 50, u: "g", c: "Flour & Grains" }, { n: "Ghee", q: 5, u: "ml", c: "Dairy" }, { n: "Jeera (Cumin)", q: 1, u: "g", c: "Spices & Herbs" }, { n: "Salt", q: 1, u: "g", c: "Spices & Herbs" } ] },
+  { id: "plain-rice",  group: "Rice / Khichdi",        name: "Plain Rice",              perPerson: 1,  unit: "serving",
+    ings: [ { n: "Basmati Rice", q: 60, u: "g", c: "Flour & Grains" }, { n: "Salt", q: 1, u: "g", c: "Spices & Herbs" } ] },
+  { id: "pulao",       group: "Rice / Khichdi",        name: "Pulao",                   perPerson: 1,  unit: "serving",
+    ings: [ { n: "Basmati Rice", q: 60, u: "g", c: "Flour & Grains" }, { n: "Mixed Vegetables", q: 30, u: "g", c: "Vegetables" }, { n: "Ghee", q: 5, u: "ml", c: "Dairy" }, { n: "Whole Spices", q: 2, u: "g", c: "Spices & Herbs" } ] },
+  { id: "khichdi",     group: "Rice / Khichdi",        name: "Khichdi (Guj)",           perPerson: 1,  unit: "serving",
+    ings: [ { n: "Basmati Rice", q: 40, u: "g", c: "Flour & Grains" }, { n: "Moong Dal", q: 20, u: "g", c: "Lentils & Pulses" }, { n: "Ghee", q: 8, u: "ml", c: "Dairy" }, { n: "Salt", q: 1, u: "g", c: "Spices & Herbs" }, { n: "Mixed Spices", q: 1, u: "g", c: "Spices & Herbs" } ] },
+  { id: "vagharelo",   group: "Rice / Khichdi",        name: "Vagharelo Bhaat (Guj)",   perPerson: 1,  unit: "serving",
+    ings: [ { n: "Basmati Rice", q: 50, u: "g", c: "Flour & Grains" }, { n: "Onion", q: 15, u: "g", c: "Vegetables" }, { n: "Oil", q: 5, u: "ml", c: "Oils & Fats" }, { n: "Mustard Seeds", q: 0.5, u: "g", c: "Spices & Herbs" }, { n: "Mixed Spices", q: 1, u: "g", c: "Spices & Herbs" } ] },
+  { id: "veg-biryani", group: "Rice / Khichdi",        name: "Veg Biryani (Pun)",       perPerson: 1,  unit: "serving",
+    ings: [ { n: "Basmati Rice", q: 70, u: "g", c: "Flour & Grains" }, { n: "Mixed Vegetables", q: 50, u: "g", c: "Vegetables" }, { n: "Onion", q: 20, u: "g", c: "Vegetables" }, { n: "Yogurt", q: 15, u: "ml", c: "Dairy" }, { n: "Ghee", q: 8, u: "ml", c: "Dairy" }, { n: "Whole Spices", q: 3, u: "g", c: "Spices & Herbs" }, { n: "Saffron", q: 0.05, u: "g", c: "Spices & Herbs" } ] },
+
+  // ── Snacks / Farsan ──
+  { id: "dhokla",      group: "Snacks / Farsan",          name: "Dhokla (Guj)",            perPerson: 2,  unit: "piece",
+    ings: [ { n: "Besan", q: 30, u: "g", c: "Flour & Grains" }, { n: "Yogurt", q: 10, u: "ml", c: "Dairy" }, { n: "ENO / Soda", q: 0.5, u: "g", c: "Other" }, { n: "Oil", q: 3, u: "ml", c: "Oils & Fats" }, { n: "Mustard Seeds", q: 0.5, u: "g", c: "Spices & Herbs" } ] },
+  { id: "khandvi",     group: "Snacks / Farsan",          name: "Khandvi (Guj)",           perPerson: 3,  unit: "piece",
+    ings: [ { n: "Besan", q: 15, u: "g", c: "Flour & Grains" }, { n: "Yogurt", q: 20, u: "ml", c: "Dairy" }, { n: "Oil", q: 3, u: "ml", c: "Oils & Fats" }, { n: "Mustard Seeds", q: 0.5, u: "g", c: "Spices & Herbs" }, { n: "Coconut (grated)", q: 1, u: "g", c: "Other" } ] },
+  { id: "fafda",       group: "Snacks / Farsan",          name: "Fafda (Guj)",             perPerson: 1,  unit: "serving",
+    ings: [ { n: "Besan", q: 25, u: "g", c: "Flour & Grains" }, { n: "Oil (frying)", q: 5, u: "ml", c: "Oils & Fats" }, { n: "Ajwain", q: 0.3, u: "g", c: "Spices & Herbs" }, { n: "Salt", q: 0.5, u: "g", c: "Spices & Herbs" } ] },
+  { id: "patra",       group: "Snacks / Farsan",          name: "Patra (Guj)",             perPerson: 2,  unit: "piece",
+    ings: [ { n: "Colocasia Leaves", q: 2, u: "piece", c: "Vegetables" }, { n: "Besan", q: 15, u: "g", c: "Flour & Grains" }, { n: "Tamarind", q: 3, u: "g", c: "Other" }, { n: "Jaggery", q: 3, u: "g", c: "Sugar & Sweeteners" }, { n: "Oil", q: 3, u: "ml", c: "Oils & Fats" } ] },
+  { id: "handvo",      group: "Snacks / Farsan",          name: "Handvo (Guj)",            perPerson: 1,  unit: "slice",
+    ings: [ { n: "Rice + Dal Flour Mix", q: 40, u: "g", c: "Flour & Grains" }, { n: "Yogurt", q: 10, u: "ml", c: "Dairy" }, { n: "Bottle Gourd (Dudhi)", q: 20, u: "g", c: "Vegetables" }, { n: "Oil", q: 5, u: "ml", c: "Oils & Fats" }, { n: "Sesame Seeds", q: 1, u: "g", c: "Spices & Herbs" } ] },
+  { id: "khaman",      group: "Snacks / Farsan",          name: "Khaman (Guj)",            perPerson: 2,  unit: "piece",
+    ings: [ { n: "Besan", q: 30, u: "g", c: "Flour & Grains" }, { n: "Sugar", q: 3, u: "g", c: "Sugar & Sweeteners" }, { n: "ENO / Soda", q: 0.5, u: "g", c: "Other" }, { n: "Oil", q: 3, u: "ml", c: "Oils & Fats" }, { n: "Mustard Seeds", q: 0.5, u: "g", c: "Spices & Herbs" } ] },
+  { id: "khichu",      group: "Snacks / Farsan",          name: "Khichu (Guj)",            perPerson: 1,  unit: "serving",
+    ings: [ { n: "Rice Flour", q: 50, u: "g", c: "Flour & Grains" }, { n: "Salt", q: 1, u: "g", c: "Spices & Herbs" }, { n: "Jeera (Cumin)", q: 1, u: "g", c: "Spices & Herbs" }, { n: "Oil", q: 3, u: "ml", c: "Oils & Fats" } ] },
+  { id: "muthia",      group: "Snacks / Farsan",          name: "Muthia (Guj)",            perPerson: 2,  unit: "piece",
+    ings: [ { n: "Bottle Gourd (Dudhi)", q: 30, u: "g", c: "Vegetables" }, { n: "Wheat Flour (Atta)", q: 15, u: "g", c: "Flour & Grains" }, { n: "Besan", q: 10, u: "g", c: "Flour & Grains" }, { n: "Oil", q: 3, u: "ml", c: "Oils & Fats" }, { n: "Mixed Spices", q: 1, u: "g", c: "Spices & Herbs" } ] },
+  { id: "dabeli",      group: "Snacks / Farsan",          name: "Dabeli (Guj)",            perPerson: 1,  unit: "piece",
+    ings: [ { n: "Pav Bun", q: 1, u: "piece", c: "Flour & Grains" }, { n: "Potato", q: 50, u: "g", c: "Vegetables" }, { n: "Dabeli Masala", q: 5, u: "g", c: "Spices & Herbs" }, { n: "Onion", q: 15, u: "g", c: "Vegetables" }, { n: "Sev", q: 10, u: "g", c: "Other" }, { n: "Pomegranate", q: 5, u: "g", c: "Other" } ] },
+  { id: "methi-gota",  group: "Snacks / Farsan",          name: "Methi Gota (Guj)",        perPerson: 3,  unit: "piece",
+    ings: [ { n: "Besan", q: 25, u: "g", c: "Flour & Grains" }, { n: "Methi (Fenugreek)", q: 10, u: "g", c: "Vegetables" }, { n: "Mixed Spices", q: 2, u: "g", c: "Spices & Herbs" }, { n: "Oil (frying)", q: 8, u: "ml", c: "Oils & Fats" } ] },
+  { id: "sev-khamani", group: "Snacks / Farsan",          name: "Sev Khamani (Guj)",       perPerson: 1,  unit: "serving",
+    ings: [ { n: "Besan", q: 25, u: "g", c: "Flour & Grains" }, { n: "Onion", q: 10, u: "g", c: "Vegetables" }, { n: "Coconut (grated)", q: 2, u: "g", c: "Other" }, { n: "Sev", q: 10, u: "g", c: "Other" }, { n: "Oil", q: 3, u: "ml", c: "Oils & Fats" }, { n: "Mustard Seeds", q: 0.5, u: "g", c: "Spices & Herbs" } ] },
+  { id: "bateta-vada", group: "Snacks / Farsan",          name: "Bateta Vada (Guj)",       perPerson: 2,  unit: "piece",
+    ings: [ { n: "Potato", q: 50, u: "g", c: "Vegetables" }, { n: "Besan", q: 20, u: "g", c: "Flour & Grains" }, { n: "Oil (frying)", q: 10, u: "ml", c: "Oils & Fats" }, { n: "Ginger-Garlic Paste", q: 2, u: "g", c: "Spices & Herbs" }, { n: "Mixed Spices", q: 2, u: "g", c: "Spices & Herbs" } ] },
+  { id: "lilva-kachori", group: "Snacks / Farsan",        name: "Lilva Kachori (Guj)",     perPerson: 2,  unit: "piece",
+    ings: [ { n: "Maida", q: 25, u: "g", c: "Flour & Grains" }, { n: "Green Peas", q: 25, u: "g", c: "Vegetables" }, { n: "Oil (frying)", q: 10, u: "ml", c: "Oils & Fats" }, { n: "Mixed Spices", q: 2, u: "g", c: "Spices & Herbs" } ] },
+  { id: "samosa",      group: "Snacks / Farsan",          name: "Samosa (Pun)",            perPerson: 2,  unit: "piece",
+    ings: [ { n: "Maida", q: 25, u: "g", c: "Flour & Grains" }, { n: "Potato", q: 40, u: "g", c: "Vegetables" }, { n: "Green Peas", q: 5, u: "g", c: "Vegetables" }, { n: "Oil (frying)", q: 10, u: "ml", c: "Oils & Fats" }, { n: "Mixed Spices", q: 2, u: "g", c: "Spices & Herbs" } ] },
+  { id: "pakora",      group: "Snacks / Farsan",          name: "Onion Pakora (Pun)",      perPerson: 1,  unit: "serving",
+    ings: [ { n: "Besan", q: 25, u: "g", c: "Flour & Grains" }, { n: "Onion", q: 30, u: "g", c: "Vegetables" }, { n: "Oil (frying)", q: 10, u: "ml", c: "Oils & Fats" }, { n: "Mixed Spices", q: 2, u: "g", c: "Spices & Herbs" } ] },
+  { id: "aloo-tikki",  group: "Snacks / Farsan",          name: "Aloo Tikki (Pun)",        perPerson: 2,  unit: "piece",
+    ings: [ { n: "Potato", q: 80, u: "g", c: "Vegetables" }, { n: "Bread Crumbs", q: 10, u: "g", c: "Flour & Grains" }, { n: "Oil", q: 8, u: "ml", c: "Oils & Fats" }, { n: "Mixed Spices", q: 2, u: "g", c: "Spices & Herbs" } ] },
+  { id: "paneer-tikka", group: "Snacks / Farsan",         name: "Paneer Tikka (Pun)",      perPerson: 4,  unit: "piece",
+    ings: [ { n: "Paneer", q: 60, u: "g", c: "Dairy" }, { n: "Yogurt", q: 15, u: "ml", c: "Dairy" }, { n: "Capsicum", q: 15, u: "g", c: "Vegetables" }, { n: "Onion", q: 10, u: "g", c: "Vegetables" }, { n: "Oil", q: 5, u: "ml", c: "Oils & Fats" }, { n: "Mixed Spices", q: 2, u: "g", c: "Spices & Herbs" } ] },
+
+  // ── Sweet ──
+  { id: "halwa",       group: "Sweet",                 name: "Sooji Halwa",             perPerson: 1,  unit: "serving", default: true,
+    ings: [ { n: "Sooji (Semolina)", q: 20, u: "g", c: "Flour & Grains" }, { n: "Sugar", q: 20, u: "g", c: "Sugar & Sweeteners" }, { n: "Ghee", q: 10, u: "ml", c: "Dairy" }, { n: "Cardamom", q: 0.2, u: "g", c: "Spices & Herbs" }, { n: "Cashew", q: 2, u: "g", c: "Dry Fruits & Nuts" } ] },
+  { id: "gulab-jamun", group: "Sweet",                 name: "Gulab Jamun",             perPerson: 2,  unit: "piece",
+    ings: [ { n: "Khoya / Mawa", q: 15, u: "g", c: "Dairy" }, { n: "Maida", q: 5, u: "g", c: "Flour & Grains" }, { n: "Sugar", q: 30, u: "g", c: "Sugar & Sweeteners" }, { n: "Ghee", q: 8, u: "ml", c: "Dairy" } ] },
+  { id: "jalebi",      group: "Sweet",                 name: "Jalebi (Guj)",            perPerson: 2,  unit: "piece",
+    ings: [ { n: "Maida", q: 15, u: "g", c: "Flour & Grains" }, { n: "Sugar", q: 25, u: "g", c: "Sugar & Sweeteners" }, { n: "Ghee", q: 5, u: "ml", c: "Dairy" }, { n: "Saffron", q: 0.05, u: "g", c: "Spices & Herbs" } ] },
+  { id: "shrikhand",   group: "Sweet",                 name: "Shrikhand (Guj)",         perPerson: 1,  unit: "serving",
+    ings: [ { n: "Hung Yogurt", q: 60, u: "ml", c: "Dairy" }, { n: "Sugar", q: 15, u: "g", c: "Sugar & Sweeteners" }, { n: "Cardamom", q: 0.1, u: "g", c: "Spices & Herbs" }, { n: "Saffron", q: 0.05, u: "g", c: "Spices & Herbs" } ] },
+  { id: "basundi",     group: "Sweet",                 name: "Basundi (Guj)",           perPerson: 1,  unit: "serving",
+    ings: [ { n: "Milk", q: 120, u: "ml", c: "Dairy" }, { n: "Sugar", q: 15, u: "g", c: "Sugar & Sweeteners" }, { n: "Cardamom", q: 0.1, u: "g", c: "Spices & Herbs" }, { n: "Cashew", q: 2, u: "g", c: "Dry Fruits & Nuts" } ] },
+  { id: "kheer",       group: "Sweet",                 name: "Kheer",                   perPerson: 1,  unit: "serving",
+    ings: [ { n: "Milk", q: 120, u: "ml", c: "Dairy" }, { n: "Basmati Rice", q: 8, u: "g", c: "Flour & Grains" }, { n: "Sugar", q: 12, u: "g", c: "Sugar & Sweeteners" }, { n: "Cardamom", q: 0.1, u: "g", c: "Spices & Herbs" }, { n: "Cashew", q: 2, u: "g", c: "Dry Fruits & Nuts" } ] },
+  { id: "pinni",       group: "Sweet",                 name: "Pinni (Pun)",             perPerson: 1,  unit: "piece",
+    ings: [ { n: "Wheat Flour (Atta)", q: 20, u: "g", c: "Flour & Grains" }, { n: "Ghee", q: 12, u: "ml", c: "Dairy" }, { n: "Sugar", q: 15, u: "g", c: "Sugar & Sweeteners" }, { n: "Almond", q: 3, u: "g", c: "Dry Fruits & Nuts" }, { n: "Cashew", q: 2, u: "g", c: "Dry Fruits & Nuts" } ] },
+  { id: "mohanthal",   group: "Sweet",                 name: "Mohanthal (Guj)",         perPerson: 1,  unit: "piece",
+    ings: [ { n: "Besan", q: 25, u: "g", c: "Flour & Grains" }, { n: "Sugar", q: 25, u: "g", c: "Sugar & Sweeteners" }, { n: "Ghee", q: 12, u: "ml", c: "Dairy" }, { n: "Cardamom", q: 0.2, u: "g", c: "Spices & Herbs" }, { n: "Almond", q: 2, u: "g", c: "Dry Fruits & Nuts" } ] },
+  { id: "sukhdi",      group: "Sweet",                 name: "Sukhdi / Gol Papdi (Guj)",perPerson: 1,  unit: "piece",
+    ings: [ { n: "Wheat Flour (Atta)", q: 20, u: "g", c: "Flour & Grains" }, { n: "Jaggery", q: 20, u: "g", c: "Sugar & Sweeteners" }, { n: "Ghee", q: 10, u: "ml", c: "Dairy" }, { n: "Cardamom", q: 0.1, u: "g", c: "Spices & Herbs" } ] },
+  { id: "doodh-pak",   group: "Sweet",                 name: "Doodh Pak (Guj)",         perPerson: 1,  unit: "serving",
+    ings: [ { n: "Milk", q: 120, u: "ml", c: "Dairy" }, { n: "Basmati Rice", q: 5, u: "g", c: "Flour & Grains" }, { n: "Sugar", q: 12, u: "g", c: "Sugar & Sweeteners" }, { n: "Cardamom", q: 0.1, u: "g", c: "Spices & Herbs" }, { n: "Cashew", q: 2, u: "g", c: "Dry Fruits & Nuts" } ] },
+  { id: "magas",       group: "Sweet",                 name: "Magas / Besan Ladoo (Guj)",perPerson: 1, unit: "piece",
+    ings: [ { n: "Besan", q: 25, u: "g", c: "Flour & Grains" }, { n: "Sugar", q: 20, u: "g", c: "Sugar & Sweeteners" }, { n: "Ghee", q: 12, u: "ml", c: "Dairy" }, { n: "Cardamom", q: 0.2, u: "g", c: "Spices & Herbs" } ] },
+  { id: "ghughra",     group: "Sweet",                 name: "Ghughra (Guj)",           perPerson: 2,  unit: "piece",
+    ings: [ { n: "Maida", q: 15, u: "g", c: "Flour & Grains" }, { n: "Khoya / Mawa", q: 10, u: "g", c: "Dairy" }, { n: "Sugar", q: 10, u: "g", c: "Sugar & Sweeteners" }, { n: "Ghee", q: 5, u: "ml", c: "Dairy" }, { n: "Cardamom", q: 0.1, u: "g", c: "Spices & Herbs" } ] },
+  { id: "shiro",       group: "Sweet",                 name: "Lapsi / Shiro (Guj)",     perPerson: 1,  unit: "serving",
+    ings: [ { n: "Broken Wheat (Lapsi)", q: 25, u: "g", c: "Flour & Grains" }, { n: "Jaggery", q: 20, u: "g", c: "Sugar & Sweeteners" }, { n: "Ghee", q: 10, u: "ml", c: "Dairy" }, { n: "Cardamom", q: 0.2, u: "g", c: "Spices & Herbs" }, { n: "Cashew", q: 2, u: "g", c: "Dry Fruits & Nuts" } ] },
+  { id: "phirni",      group: "Sweet",                 name: "Phirni (Pun)",            perPerson: 1,  unit: "serving",
+    ings: [ { n: "Milk", q: 120, u: "ml", c: "Dairy" }, { n: "Rice Flour", q: 10, u: "g", c: "Flour & Grains" }, { n: "Sugar", q: 15, u: "g", c: "Sugar & Sweeteners" }, { n: "Cardamom", q: 0.1, u: "g", c: "Spices & Herbs" }, { n: "Pistachio", q: 2, u: "g", c: "Dry Fruits & Nuts" } ] },
+  { id: "atta-halwa",  group: "Sweet",                 name: "Atta Halwa (Pun)",        perPerson: 1,  unit: "serving",
+    ings: [ { n: "Wheat Flour (Atta)", q: 25, u: "g", c: "Flour & Grains" }, { n: "Sugar", q: 20, u: "g", c: "Sugar & Sweeteners" }, { n: "Ghee", q: 12, u: "ml", c: "Dairy" }, { n: "Cardamom", q: 0.2, u: "g", c: "Spices & Herbs" }, { n: "Cashew", q: 2, u: "g", c: "Dry Fruits & Nuts" } ] },
+  { id: "gajar-halwa", group: "Sweet",                 name: "Gajar Halwa (Pun)",       perPerson: 1,  unit: "serving",
+    ings: [ { n: "Carrot", q: 100, u: "g", c: "Vegetables" }, { n: "Milk", q: 50, u: "ml", c: "Dairy" }, { n: "Sugar", q: 20, u: "g", c: "Sugar & Sweeteners" }, { n: "Ghee", q: 10, u: "ml", c: "Dairy" }, { n: "Cashew", q: 3, u: "g", c: "Dry Fruits & Nuts" }, { n: "Cardamom", q: 0.2, u: "g", c: "Spices & Herbs" } ] },
+  { id: "rasgulla",    group: "Sweet",                 name: "Rasgulla",                perPerson: 2,  unit: "piece",
+    ings: [ { n: "Chenna (Paneer)", q: 25, u: "g", c: "Dairy" }, { n: "Sugar", q: 30, u: "g", c: "Sugar & Sweeteners" }, { n: "Cardamom", q: 0.1, u: "g", c: "Spices & Herbs" } ] },
+
+  // ── Beverage / Accompaniments ──
+  { id: "chaas",       group: "Beverage / Accompaniments", name: "Buttermilk (Chaas)",  perPerson: 1,  unit: "glass", default: true,
+    ings: [ { n: "Yogurt", q: 30, u: "ml", c: "Dairy" }, { n: "Water", q: 120, u: "ml", c: "Other" }, { n: "Salt", q: 1, u: "g", c: "Spices & Herbs" }, { n: "Jeera (Cumin)", q: 0.5, u: "g", c: "Spices & Herbs" }, { n: "Mint", q: 0.5, u: "g", c: "Spices & Herbs" } ] },
+  { id: "sweet-lassi", group: "Beverage / Accompaniments", name: "Sweet Lassi (Pun)",   perPerson: 1,  unit: "glass",
+    ings: [ { n: "Yogurt", q: 100, u: "ml", c: "Dairy" }, { n: "Sugar", q: 15, u: "g", c: "Sugar & Sweeteners" }, { n: "Water", q: 50, u: "ml", c: "Other" }, { n: "Cardamom", q: 0.1, u: "g", c: "Spices & Herbs" } ] },
+  { id: "salty-lassi", group: "Beverage / Accompaniments", name: "Salty Lassi (Pun)",   perPerson: 1,  unit: "glass",
+    ings: [ { n: "Yogurt", q: 100, u: "ml", c: "Dairy" }, { n: "Salt", q: 1, u: "g", c: "Spices & Herbs" }, { n: "Water", q: 50, u: "ml", c: "Other" }, { n: "Jeera (Cumin)", q: 0.5, u: "g", c: "Spices & Herbs" } ] },
+  { id: "salad",       group: "Beverage / Accompaniments", name: "Salad",               perPerson: 1,  unit: "serving",
+    ings: [ { n: "Cucumber", q: 30, u: "g", c: "Vegetables" }, { n: "Tomato", q: 20, u: "g", c: "Vegetables" }, { n: "Onion", q: 15, u: "g", c: "Vegetables" }, { n: "Lemon Juice", q: 5, u: "ml", c: "Other" }, { n: "Salt", q: 1, u: "g", c: "Spices & Herbs" } ] },
+  { id: "pickle",      group: "Beverage / Accompaniments", name: "Pickle (Athanu)",     perPerson: 1,  unit: "serving",
+    ings: [ { n: "Mixed Pickle", q: 10, u: "g", c: "Other" } ] },
+  { id: "papad",       group: "Beverage / Accompaniments", name: "Papad",               perPerson: 1,  unit: "piece",
+    ings: [ { n: "Papad", q: 1, u: "piece", c: "Other" }, { n: "Oil (frying)", q: 2, u: "ml", c: "Oils & Fats" } ] },
+  { id: "mango-lassi", group: "Beverage / Accompaniments", name: "Mango Lassi (Pun)",   perPerson: 1,  unit: "glass",
+    ings: [ { n: "Yogurt", q: 80, u: "ml", c: "Dairy" }, { n: "Mango Pulp", q: 50, u: "g", c: "Other" }, { n: "Sugar", q: 10, u: "g", c: "Sugar & Sweeteners" }, { n: "Cardamom", q: 0.1, u: "g", c: "Spices & Herbs" } ] },
+  { id: "masala-chaas",group: "Beverage / Accompaniments", name: "Masala Chaas (Guj)",  perPerson: 1,  unit: "glass",
+    ings: [ { n: "Yogurt", q: 30, u: "ml", c: "Dairy" }, { n: "Water", q: 120, u: "ml", c: "Other" }, { n: "Salt", q: 1, u: "g", c: "Spices & Herbs" }, { n: "Jeera (Cumin)", q: 0.5, u: "g", c: "Spices & Herbs" }, { n: "Mint", q: 0.5, u: "g", c: "Spices & Herbs" }, { n: "Coriander", q: 0.5, u: "g", c: "Spices & Herbs" }, { n: "Black Salt", q: 0.5, u: "g", c: "Spices & Herbs" } ] },
+  { id: "kachumber",   group: "Beverage / Accompaniments", name: "Kachumber Salad (Pun)",perPerson: 1, unit: "serving",
+    ings: [ { n: "Cucumber", q: 30, u: "g", c: "Vegetables" }, { n: "Tomato", q: 25, u: "g", c: "Vegetables" }, { n: "Onion", q: 20, u: "g", c: "Vegetables" }, { n: "Lemon Juice", q: 5, u: "ml", c: "Other" }, { n: "Salt", q: 1, u: "g", c: "Spices & Herbs" }, { n: "Coriander", q: 1, u: "g", c: "Spices & Herbs" } ] },
+  { id: "raita",       group: "Beverage / Accompaniments", name: "Boondi Raita (Pun)",  perPerson: 1,  unit: "serving",
+    ings: [ { n: "Yogurt", q: 80, u: "ml", c: "Dairy" }, { n: "Boondi", q: 15, u: "g", c: "Other" }, { n: "Salt", q: 0.5, u: "g", c: "Spices & Herbs" }, { n: "Mixed Spices", q: 1, u: "g", c: "Spices & Herbs" } ] },
+  { id: "chutney",     group: "Beverage / Accompaniments", name: "Mint-Coriander Chutney",perPerson: 1, unit: "serving",
+    ings: [ { n: "Mint", q: 5, u: "g", c: "Spices & Herbs" }, { n: "Coriander", q: 10, u: "g", c: "Spices & Herbs" }, { n: "Green Chilli", q: 1, u: "g", c: "Spices & Herbs" }, { n: "Lemon Juice", q: 3, u: "ml", c: "Other" }, { n: "Salt", q: 0.5, u: "g", c: "Spices & Herbs" } ] },
+];
+
+const CATEGORY_ORDER = [
+  "Flour & Grains",
+  "Lentils & Pulses",
+  "Vegetables",
+  "Dairy",
+  "Oils & Fats",
+  "Sugar & Sweeteners",
+  "Dry Fruits & Nuts",
+  "Spices & Herbs",
+  "Other",
+];
+
+const GROUP_ORDER = [
+  "Roti / Bread",
+  "Sabji / Curry",
+  "Dal / Kathol",
+  "Rice / Khichdi",
+  "Snacks / Farsan",
+  "Sweet",
+  "Beverage / Accompaniments",
+];
+
+const state = {
+  people: 50,
+  eventName: "",
+  selected: new Set(RECIPES.filter(r => r.default).map(r => r.id)),
+  perPerson: {},
+  customDishes: [],
+};
+
+function getPerPerson(d) {
+  const v = state.perPerson[d.id];
+  return (v == null || isNaN(v)) ? d.perPerson : v;
+}
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") node.className = v;
+    else if (k === "html") node.innerHTML = v;
+    else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2), v);
+    else if (v === true) node.setAttribute(k, "");
+    else if (v !== false && v != null) node.setAttribute(k, v);
+  }
+  for (const c of children.flat()) {
+    if (c == null || c === false) continue;
+    node.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+  }
+  return node;
+}
+
+function shortUnit(u) {
+  return ({ piece: "pc", serving: "srv", glass: "gl", slice: "sl" })[u] || u;
+}
+
+function renderDishGroups() {
+  const root = document.getElementById("dish-groups");
+  root.innerHTML = "";
+  for (const groupName of GROUP_ORDER) {
+    const dishes = RECIPES.filter(r => r.group === groupName);
+    if (!dishes.length) continue;
+    const grid = el("div", { class: "dishes" },
+      ...dishes.map(d =>
+        el("label", {},
+          el("input", {
+            type: "checkbox",
+            "data-dish": d.id,
+            ...(state.selected.has(d.id) ? { checked: true } : {}),
+            onchange: (e) => {
+              if (e.target.checked) state.selected.add(d.id);
+              else state.selected.delete(d.id);
+              renderTotals();
+            }
+          }),
+          el("span", { class: "dish-name" }, d.name),
+          el("span", { class: "pp" },
+            el("input", {
+              type: "number", min: "0", step: "0.5", value: getPerPerson(d),
+              title: "Per-person quantity",
+              onclick: (e) => e.stopPropagation(),
+              oninput: (e) => {
+                const v = parseFloat(e.target.value);
+                if (e.target.value === "" || isNaN(v)) delete state.perPerson[d.id];
+                else state.perPerson[d.id] = v;
+                renderTotals();
+              }
+            }),
+            ` ${shortUnit(d.unit)} / person`
+          )
+        )
+      )
+    );
+    root.appendChild(el("div", { class: "group" },
+      el("div", { class: "group-name" }, groupName),
+      grid
+    ));
+  }
+}
+
+function aggregate() {
+  const map = new Map();
+  const allDishes = [
+    ...RECIPES.filter(r => state.selected.has(r.id)),
+    ...state.customDishes.filter(c => c._selected),
+  ];
+  for (const dish of allDishes) {
+    const multiplier = getPerPerson(dish) * state.people;
+    for (const ing of dish.ings) {
+      const key = ing.n.trim().toLowerCase() + "|" + ing.u;
+      const existing = map.get(key);
+      const addQty = ing.q * multiplier;
+      if (existing) {
+        existing.q += addQty;
+      } else {
+        map.set(key, { name: ing.n.trim(), unit: ing.u, q: addQty, category: ing.c || "Other" });
+      }
+    }
+  }
+  return [...map.values()];
+}
+
+function formatQty(q, unit) {
+  let val = q, u = unit;
+  if (unit === "g" && q >= 1000)  { val = q / 1000; u = "kg"; }
+  if (unit === "ml" && q >= 1000) { val = q / 1000; u = "L"; }
+  const rounded = Math.round(val * 100) / 100;
+  const display = Number.isInteger(rounded) ? rounded.toString() : rounded.toString().replace(/\.?0+$/, "");
+  return `${display} ${u}`;
+}
+
+function renderTotals() {
+  document.getElementById("people-echo").textContent = state.people;
+  const body = document.getElementById("totals-body");
+  body.innerHTML = "";
+  const items = aggregate();
+  if (!items.length) {
+    body.appendChild(el("div", { class: "empty" }, "No dishes selected. Tick some on the left."));
+    return;
+  }
+  const byCat = new Map();
+  for (const it of items) {
+    if (!byCat.has(it.category)) byCat.set(it.category, []);
+    byCat.get(it.category).push(it);
+  }
+  const orderedCats = [
+    ...CATEGORY_ORDER.filter(c => byCat.has(c)),
+    ...[...byCat.keys()].filter(c => !CATEGORY_ORDER.includes(c)),
+  ];
+  for (const cat of orderedCats) {
+    const list = byCat.get(cat).sort((a, b) => a.name.localeCompare(b.name));
+    body.appendChild(el("div", { class: "ing-group" },
+      el("h3", {}, cat),
+      el("ul", { class: "ing-list" },
+        ...list.map(it =>
+          el("li", {},
+            el("span", { class: "name" }, it.name),
+            el("span", { class: "dots" }),
+            el("span", { class: "qty" }, formatQty(it.q, it.unit))
+          )
+        )
+      )
+    ));
+  }
+}
+
+// ── custom dish builder ──
+const customIngs = [];
+
+function renderCustomIngRows() {
+  const root = document.getElementById("cd-ings");
+  root.innerHTML = "";
+  if (!customIngs.length) addCustomIngRow();
+  customIngs.forEach((row, idx) => {
+    root.appendChild(el("div", { class: "ing-row" },
+      el("input", {
+        type: "text", placeholder: "Ingredient", value: row.n,
+        oninput: (e) => { row.n = e.target.value; }
+      }),
+      el("input", {
+        type: "number", min: "0", step: "0.1", placeholder: "Qty / person", value: row.q,
+        oninput: (e) => { row.q = parseFloat(e.target.value) || 0; }
+      }),
+      (() => {
+        const sel = el("select", { onchange: (e) => { row.u = e.target.value; } },
+          el("option", { value: "g" }, "g"),
+          el("option", { value: "ml" }, "ml"),
+          el("option", { value: "piece" }, "piece"),
+        );
+        sel.value = row.u;
+        return sel;
+      })(),
+      el("button", { type: "button", title: "Remove",
+        onclick: () => { customIngs.splice(idx, 1); renderCustomIngRows(); } }, "×")
+    ));
+  });
+}
+
+function addCustomIngRow() {
+  customIngs.push({ n: "", q: 0, u: "g" });
+  renderCustomIngRows();
+}
+
+function renderSavedCustoms() {
+  const root = document.getElementById("cd-saved");
+  root.innerHTML = "";
+  state.customDishes.forEach((dish, idx) => {
+    root.appendChild(el("div", { class: "dish-row" },
+      el("input", {
+        type: "checkbox",
+        ...(dish._selected ? { checked: true } : {}),
+        onchange: (e) => { dish._selected = e.target.checked; renderTotals(); }
+      }),
+      el("span", { style: "flex:1" }, `${dish.name} — custom`),
+      el("button", { class: "remove", title: "Delete",
+        onclick: () => { state.customDishes.splice(idx, 1); renderSavedCustoms(); renderTotals(); } }, "×")
+    ));
+  });
+}
+
+document.getElementById("cd-add-ing").addEventListener("click", addCustomIngRow);
+
+document.getElementById("cd-save").addEventListener("click", () => {
+  const name = document.getElementById("cd-name").value.trim();
+  const pp = parseFloat(document.getElementById("cd-pp").value) || 1;
+  const ings = customIngs.filter(r => r.n.trim() && r.q > 0).map(r => ({ n: r.n.trim(), q: r.q, u: r.u, c: "Other" }));
+  if (!name || !ings.length) { alert("Enter a dish name and at least one ingredient."); return; }
+  state.customDishes.push({ id: "custom-" + Date.now(), name, perPerson: pp, ings, _selected: true });
+  document.getElementById("cd-name").value = "";
+  document.getElementById("cd-pp").value = "1";
+  customIngs.length = 0;
+  renderCustomIngRows();
+  renderSavedCustoms();
+  renderTotals();
+});
+
+document.getElementById("people").addEventListener("input", (e) => {
+  state.people = Math.max(1, parseInt(e.target.value) || 1);
+  renderTotals();
+});
+
+document.getElementById("event-name").addEventListener("input", (e) => {
+  state.eventName = e.target.value;
+});
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+
+function exportPDF() {
+  const now = new Date();
+  const dateStr = now.toLocaleString("en-IN", {
+    weekday: "short", day: "2-digit", month: "short", year: "numeric",
+    hour: "2-digit", minute: "2-digit"
+  });
+
+  const dishes = [
+    ...RECIPES.filter(r => state.selected.has(r.id)),
+    ...state.customDishes.filter(c => c._selected),
+  ];
+
+  const dishesByGroup = new Map();
+  for (const d of dishes) {
+    const g = d.group || "Custom";
+    if (!dishesByGroup.has(g)) dishesByGroup.set(g, []);
+    dishesByGroup.get(g).push(d);
+  }
+  const dishGroupOrder = [
+    ...GROUP_ORDER.filter(g => dishesByGroup.has(g)),
+    ...[...dishesByGroup.keys()].filter(g => !GROUP_ORDER.includes(g)),
+  ];
+
+  const items = aggregate();
+  const byCat = new Map();
+  for (const it of items) {
+    if (!byCat.has(it.category)) byCat.set(it.category, []);
+    byCat.get(it.category).push(it);
+  }
+  const catOrder = [
+    ...CATEGORY_ORDER.filter(c => byCat.has(c)),
+    ...[...byCat.keys()].filter(c => !CATEGORY_ORDER.includes(c)),
+  ];
+
+  const eventLine = state.eventName.trim()
+    ? `<div class="pv-event">${escapeHtml(state.eventName.trim())}</div>` : "";
+
+  const menuHtml = dishes.length
+    ? dishGroupOrder.map(g => `
+        <div class="pv-group">
+          <h3>${escapeHtml(g)}</h3>
+          <ul>${dishesByGroup.get(g).map(d =>
+            `<li><span class="pv-name">${escapeHtml(d.name)}</span><span class="pv-dots"></span><span class="pv-qty">${getPerPerson(d)} ${shortUnit(d.unit)} / person</span></li>`
+          ).join("")}</ul>
+        </div>`).join("")
+    : `<div class="pv-empty">(no dishes selected)</div>`;
+
+  const matHtml = items.length
+    ? catOrder.map(c => `
+        <div class="pv-group">
+          <h3>${escapeHtml(c)}</h3>
+          <ul>${byCat.get(c).slice().sort((a,b)=>a.name.localeCompare(b.name)).map(it =>
+            `<li><span class="pv-name">${escapeHtml(it.name)}</span><span class="pv-dots"></span><span class="pv-qty">${escapeHtml(formatQty(it.q, it.unit))}</span></li>`
+          ).join("")}</ul>
+        </div>`).join("")
+    : `<div class="pv-empty">(empty)</div>`;
+
+  document.getElementById("print-view").innerHTML = `
+    <h1>Food Pack Material Calculator</h1>
+    ${eventLine}
+    <div class="pv-meta"><span>Exported: ${escapeHtml(dateStr)}</span><span>People: <strong>${state.people}</strong></span></div>
+    <h2>Final Menu</h2>
+    ${menuHtml}
+    <h2>Material Required</h2>
+    ${matHtml}
+  `;
+  window.print();
+}
+
+document.getElementById("export-btn").addEventListener("click", exportPDF);
+
+renderDishGroups();
+renderCustomIngRows();
+renderTotals();
+</script>
+</body>
+</html>
